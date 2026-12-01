@@ -6,6 +6,8 @@
   "description": "ComplyBase — GST and TDS Compliance Assistant for Indian Small & Micro Businesses",
   "scripts": {
     "dev": "vite --port 5173",
+    "dev:all": "node scripts/dev-all.mjs",
+    "backend": "python -m uvicorn main:app --app-dir backend --port 8000",
     "build": "vite build",
     "preview": "vite preview --port 5173"
   },
