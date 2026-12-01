@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ComplyBase — GST &amp; TDS Compliance Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- =======================================================================
+       1. AUTH CHECKING LOADING OVERLAY (Prevents flash before session resolves)
+       ======================================================================= -->
+  <div id="authLoading" class="auth-loading" role="status" aria-live="polite">
+    <div class="auth-loading-card glass-card">
+      <div class="brand-mark brand-mark--lg">
+        <i data-lucide="shield-check"></i>
+      </div>
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="auth-loading-text">Checking your ComplyBase session...</p>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       2. AUTHENTICATION GATE (Shown exclusively when signed out; no app visible)
+       ======================================================================= -->
+  <section id="authGate" class="auth-gate hidden" aria-label="Sign in to ComplyBase">
+    <div class="auth-backdrop-glow auth-backdrop-glow--1" aria-hidden="true"></div>
+    <div class="auth-backdrop-glow auth-backdrop-glow--2" aria-hidden="true"></div>
+
+    <div class="auth-container">
+      <!-- Left Pitch Panel -->
+      <div class="auth-hero">
+        <div class="brand-lockup">
+          <div class="brand-mark">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <span class="brand-name">ComplyBase</span>
+        </div>
+
+        <h1 class="auth-hero-title">
+          Simple GST &amp; TDS compliance for your business.
+        </h1>
+        <p class="auth-hero-subtitle">
+          Scan bills in seconds, understand tax rules in plain words, track filing deadlines,
+          and ask questions in English, Kannada, or Hindi.
+        </p>
+
+        <ul class="auth-feature-list">
+          <li>
+            <span class="auth-feature-icon"><i data-lucide="scan-line"></i></span>
+            <div>
+              <strong>Plain-Language Bill Summaries</strong>
+              <p>Upload an invoice or PDF and see exact GST, TDS, and next steps clearly.</p>
+            </div>
+          </li>
+          <li>
+            <span class="auth-feature-icon"><i data-lucide="bell-ring"></i></span>
+            <div>
+              <strong>Smart 3-Day &amp; 1-Day Reminders</strong>
+              <p>Never miss GSTR-1, GSTR-3B, or Challan 281 TDS dates again.</p>
+            </div>
+          </li>
+          <li>
+            <span class="auth-feature-icon"><i data-lucide="bot"></i></span>
+            <div>
+              <strong>Friendly AI Tax Assistant</strong>
+              <p>Answers your business questions 24/7 in your preferred language.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Right Auth Card -->
+      <div class="auth-card glass-card">
+        <!-- Setup Warning Banner (shown only if firebase-config.js still has placeholders) -->
+        <div id="firebaseSetupBanner" class="setup-alert hidden" role="alert">
+          <i data-lucide="info"></i>
+          <div>
+            <strong>Local Preview Mode Active</strong>
+            <p>
+              You can use <strong>Continue as Guest</strong> or sign in with your email right away.
+              Paste your Firebase keys into <code>js/firebase-config.js</code> anytime for cloud sync.
+            </p>
+          </div>
+        </div>
+
+        <!-- Auth Mode Tabs -->
+        <div class="auth-tabs" role="tablist">
+          <button
+            type="button"
+            class="auth-tab is-active"
+            id="tabSignIn"
+            role="tab"
+            aria-selected="true"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            class="auth-tab"
+            id="tabSignUp"
+            role="tab"
+            aria-selected="false"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <!-- Friendly Error / Success Alert -->
+        <div id="authAlert" class="form-alert hidden" role="alert"></div>
+
+        <!-- SIGN IN FORM -->
+        <form id="signInForm" class="auth-form" novalidate>
+          <div class="field-group">
+            <label for="signInEmail">Email Address</label>
+            <div class="input-with-icon">
+              <i data-lucide="mail"></i>
+              <input
+                type="email"
+                id="signInEmail"
+                name="email"
+                placeholder="you@yourbusiness.in"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="label-row">
+              <label for="signInPassword">Password</label>
+              <button type="button" id="forgotPasswordBtn" class="text-link-btn">
+                Forgot password?
+              </button>
+            </div>
+            <div class="input-with-icon">
+              <i data-lucide="lock"></i>
+              <input
+                type="password"
+                id="signInPassword"
+                name="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                data-target="signInPassword"
+                aria-label="Show password"
+              >
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="signInSubmitBtn" class="btn btn-primary btn-full">
+            <span>Sign In to ComplyBase</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- SIGN UP FORM -->
+        <form id="signUpForm" class="auth-form hidden" novalidate>
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="nameAsk">Preferred Name</label>
+              <div class="input-with-icon">
+                <i data-lucide="user"></i>
+                <input
+                  type="text"
+                  id="nameAsk"
+                  name="preferredName"
+                  placeholder="e.g. Ramesh"
+                  autocomplete="given-name"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="signUpBusiness">Business Name</label>
+              <div class="input-with-icon">
+                <i data-lucide="building-2"></i>
+                <input
+                  type="text"
+                  id="signUpBusiness"
+                  name="businessName"
+                  placeholder="e.g. Sri Lakshmi Traders"
+                  autocomplete="organization"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="signUpEmail">Email Address</label>
+            <div class="input-with-icon">
+              <i data-lucide="mail"></i>
+              <input
+                type="email"
+                id="signUpEmail"
+                name="email"
+                placeholder="you@yourbusiness.in"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="signUpPassword">Password (at least 6 characters)</label>
+            <div class="input-with-icon">
+              <i data-lucide="lock"></i>
+              <input
+                type="password"
+                id="signUpPassword"
+                name="password"
+                placeholder="Create a strong password"
+                autocomplete="new-password"
+                minlength="6"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                data-target="signUpPassword"
+                aria-label="Show password"
+              >
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="signUpSubmitBtn" class="btn btn-primary btn-full">
+            <span>Create Free Account</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <form id="forgotForm" class="auth-form hidden" novalidate>
+          <p class="auth-helper-text">
+            Enter your registered email address and we will send you a password reset link.
+          </p>
+          <div class="field-group">
+            <label for="forgotEmail">Registered Email</label>
+            <div class="input-with-icon">
+              <i data-lucide="mail"></i>
+              <input
+                type="email"
+                id="forgotEmail"
+                placeholder="you@yourbusiness.in"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+          <button type="submit" id="forgotSubmitBtn" class="btn btn-primary btn-full">
+            <span>Send Reset Email</span>
+            <i data-lucide="send"></i>
+          </button>
+          <button type="button" id="backToSignInBtn" class="btn btn-ghost btn-full">
+            Back to Sign In
+          </button>
+        </form>
+
+        <!-- Divider + Google Button -->
+        <div id="socialAuthBlock">
+          <div class="auth-divider"><span>or</span></div>
+          <button type="button" id="googleSignInBtn" class="btn btn-google btn-full">
+            <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="#EA4335"
+                d="M12 5.04c1.94 0 3.68.67 5.05 1.98l3.77-3.77C18.54 1.19 15.54 0 12 0 7.31 0 3.25 2.69 1.27 6.61l4.39 3.41C6.69 7.06 9.13 5.04 12 5.04z"
+              />
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.28 1.48-1.12 2.74-2.39 3.58l3.87 3c2.26-2.08 3.54-5.15 3.54-8.82z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.66 14.98A7.18 7.18 0 0 1 5.28 12c0-1.03.18-2.03.48-2.98L1.37 5.61A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.39-3.41z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.07.72-2.45 1.15-4.08 1.15-2.87 0-5.31-2.02-6.19-4.74l-4.4 3.4C3.38 21.31 7.41 24 12 24z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <button type="button" id="guestSignInBtn" class="btn btn-secondary btn-full guest-btn">
+            <i data-lucide="user-check"></i>
+            <span>Continue as Guest</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       3. MAIN APPLICATION SHELL (Hidden until user is signed in)
+       ======================================================================= -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay hidden" aria-hidden="true"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <a href="#dashboard" class="brand-lockup" data-nav="dashboard">
+          <div class="brand-mark">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <span class="brand-name">ComplyBase</span>
+        </a>
+        <button
+          type="button"
+          id="closeSidebarBtn"
+          class="icon-btn mobile-only"
+          aria-label="Close navigation menu"
+        >
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button type="button" class="nav-item is-active" data-page="dashboard">
+          <span class="nav-item-left">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Dashboard</span>
+          </span>
+          <span class="nav-badge"><i data-lucide="chevrons-right"></i></span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="scanner">
+          <span class="nav-item-left">
+            <i data-lucide="scan-line"></i>
+            <span>Bill Scanner</span>
+          </span>
+          <span class="nav-badge"><i data-lucide="chevrons-right"></i></span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="missing">
+          <span class="nav-item-left">
+            <i data-lucide="file-warning"></i>
+            <span>Missing Documents</span>
+          </span>
+          <span class="nav-badge nav-badge--count" id="navMissingCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="calendar">
+          <span class="nav-item-left">
+            <i data-lucide="calendar-clock"></i>
+            <span>Deadline Calendar</span>
+          </span>
+          <span class="nav-badge nav-badge--count" id="navReminderCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="chatbot">
+          <span class="nav-item-left">
+            <i data-lucide="bot"></i>
+            <span>AI Chatbot</span>
+          </span>
+          <span class="nav-badge"><i data-lucide="chevrons-right"></i></span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="tasks">
+          <span class="nav-item-left">
+            <i data-lucide="check-square"></i>
+            <span>Pending &amp; Completed</span>
+          </span>
+          <span class="nav-badge nav-badge--count" id="navPendingCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="unusual">
+          <span class="nav-item-left">
+            <i data-lucide="alert-triangle"></i>
+            <span>Unusual Amounts</span>
+          </span>
+          <span class="nav-badge nav-badge--count" id="navUnusualCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="profile">
+          <span class="nav-item-left">
+            <i data-lucide="user-cog"></i>
+            <span>Profile</span>
+          </span>
+          <span class="nav-badge"><i data-lucide="chevrons-right"></i></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span class="status-label">Status</span>
+          <span class="status-pill" id="backendStatusPill" title="Checking AI backend connection">
+            <span id="backendStatusText">Online</span>
+            <span class="status-dot" id="backendStatusDot"></span>
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <div class="workspace">
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            id="openSidebarBtn"
+            class="icon-btn mobile-only"
+            aria-label="Open navigation menu"
+          >
+            <i data-lucide="menu"></i>
+          </button>
+
+          <div class="search-pill">
+            <i data-lucide="search"></i>
+            <input
+              type="search"
+              id="globalSearch"
+              placeholder="Search bills, deadlines, tasks..."
+              aria-label="Search bills, deadlines, and tasks"
+            />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Language Selector -->
+          <div class="lang-pill" title="Select Chatbot &amp; Assistant Language">
+            <i data-lucide="globe"></i>
+            <select id="languageSelect" aria-label="Assistant language">
+              <option value="English">English</option>
+              <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+              <option value="Hindi">Hindi (हिन्दी)</option>
+            </select>
+          </div>
+
+          <!-- Notification Bell + Reminders Popover -->
+          <div class="popover-anchor">
+            <button
+              type="button"
+              id="bellBtn"
+              class="icon-btn bell-btn"
+              aria-label="Upcoming deadline reminders"
+              aria-expanded="false"
+            >
+              <i data-lucide="bell"></i>
+              <span id="reminderBadge" class="notif-badge hidden">0</span>
+            </button>
+
+            <div id="reminderPopover" class="dropdown-menu dropdown-menu--wide hidden" role="dialog">
+              <div class="dropdown-header">
+                <strong>Upcoming Reminders</strong>
+                <button type="button" class="text-link-btn" data-jump="calendar">Manage</button>
+              </div>
+              <div id="reminderPopoverList" class="popover-list"></div>
+            </div>
+          </div>
+
+          <!-- Light / Dark Theme Toggle -->
+          <button
+            type="button"
+            id="themeToggleBtn"
+            class="icon-btn"
+            aria-label="Toggle light and dark theme"
+            title="Switch Light / Dark mode"
+          >
+            <i data-lucide="sun" id="themeIcon"></i>
+          </button>
+
+          <!-- User Menu Pill -->
+          <div class="popover-anchor">
+            <button
+              type="button"
+              id="userPill"
+              class="user-pill"
+              aria-expanded="false"
+              aria-haspopup="menu"
+            >
+              <span class="user-avatar" id="userAvatar">CB</span>
+              <span class="user-pill-info">
+                <span class="user-pill-name" id="userPillName">User</span>
+                <span class="user-pill-role" id="userPillBusiness">My Business</span>
+              </span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+
+            <div id="userDropdown" class="dropdown-menu hidden" role="menu">
+              <div class="dropdown-user-meta">
+                <strong id="dropdownUserName">User</strong>
+                <span id="dropdownUserEmail">user@example.com</span>
+              </div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item" id="menuProfileBtn" role="menuitem">
+                <i data-lucide="user-cog"></i>
+                <span>Business Profile</span>
+              </button>
+              <button type="button" class="dropdown-item dropdown-item--danger" id="logoutBtn" role="menuitem">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN PAGE CONTENT -->
+      <main class="main-content">
+        <!-- Toast Banner -->
+        <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- Guest Mode Banner -->
+        <div id="guestBanner" class="status-banner status-banner--info hidden" role="region" aria-label="Guest mode notice">
+          <div class="status-banner-left">
+            <i data-lucide="user-check"></i>
+            <span>You are using guest mode. Sign up to keep your data.</span>
+          </div>
+          <button type="button" id="openUpgradeModalBtn" class="btn btn-primary btn-sm">
+            Sign Up &amp; Keep Data
+          </button>
+        </div>
+
+        <!-- Email Verification Banner -->
+        <div id="verifyEmailBanner" class="status-banner status-banner--warn hidden" role="region" aria-label="Email verification notice">
+          <div class="status-banner-left">
+            <i data-lucide="mail-warning"></i>
+            <span id="verifyEmailText">Please verify your email address to secure your account.</span>
+          </div>
+          <div class="status-banner-actions">
+            <button type="button" id="resendVerifyBtn" class="btn btn-secondary btn-sm">
+              Resend Verification
+            </button>
+            <button type="button" id="refreshVerifyBtn" class="btn btn-primary btn-sm">
+              I've Verified
+            </button>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             PAGE 1: DASHBOARD (#page-dashboard)
+             =============================================================== -->
+        <section id="page-dashboard" class="page is-active">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Compliance &amp; Tax Dashboard</h1>
+              <p class="page-subtitle">
+                <span class="js-hello-inline">Hello!</span> Here is your live GST &amp; TDS overview.
+              </p>
+            </div>
+
+            <div class="page-actions">
+              <button type="button" id="refreshDashBtn" class="pill-btn">
+                <span id="lastUpdatedLabel">Updated just now</span>
+                <i data-lucide="refresh-cw"></i>
+              </button>
+              <select id="dashPeriodSelect" class="pill-select" aria-label="Dashboard timeframe">
+                <option value="month">This Month</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="quarter">This Quarter</option>
+              </select>
+              <button type="button" class="btn btn-light-solid" data-jump="scanner">
+                <i data-lucide="plus"></i>
+                <span>Scan Bill</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 1: 4 Main KPI Cards (Matching Screenshot) -->
+          <div class="kpi-grid-4">
+            <!-- Coral / Red Highlighted Card -->
+            <article class="kpi-card kpi-card--danger">
+              <div class="kpi-card-top">
+                <span class="kpi-label">Compliance Risk Score</span>
+                <span class="kpi-icon-circle kpi-icon-circle--danger">
+                  <i data-lucide="asterisk"></i>
+                </span>
+              </div>
+              <div class="kpi-value" id="dashRiskValue" data-target="18.5" data-suffix="%">0%</div>
+              <div class="kpi-footer">
+                <span class="kpi-sub kpi-sub--danger" id="dashRiskSub">Needs Attention</span>
+                <button type="button" class="kpi-details-btn" data-jump="unusual">
+                  <span>Details</span>
+                  <i data-lucide="chevron-down"></i>
+                </button>
+              </div>
+            </article>
+
+            <!-- Amber Pending Tasks Card -->
+            <article class="kpi-card">
+              <div class="kpi-card-top">
+                <span class="kpi-label">Pending Tasks</span>
+                <span class="kpi-icon-circle kpi-icon-circle--amber">
+                  <i data-lucide="alert-circle"></i>
+                </span>
+              </div>
+              <div class="kpi-value kpi-value--amber" id="dashPendingValue" data-target="0">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-sub kpi-sub--amber">Requires Action</span>
+                <button type="button" class="kpi-details-btn" data-jump="tasks">
+                  <span>Details</span>
+                  <i data-lucide="chevron-down"></i>
+                </button>
+              </div>
+            </article>
+
+            <!-- Blue Scanned Bills Card -->
+            <article class="kpi-card">
+              <div class="kpi-card-top">
+                <span class="kpi-label">Scanned Bills</span>
+                <span class="kpi-icon-circle kpi-icon-circle--blue">
+                  <i data-lucide="receipt"></i>
+                </span>
+              </div>
+              <div class="kpi-value kpi-value--blue" id="dashBillsValue" data-target="0">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-sub kpi-sub--blue">Saved to cloud</span>
+                <button type="button" class="kpi-details-btn" data-jump="scanner">
+                  <span>Details</span>
+                  <i data-lucide="chevron-down"></i>
+                </button>
+              </div>
+            </article>
+
+            <!-- Green Compliance Score Card -->
+            <article class="kpi-card">
+              <div class="kpi-card-top">
+                <span class="kpi-label">Compliance Score</span>
+                <span class="kpi-icon-circle kpi-icon-circle--green">
+                  <i data-lucide="shield-check"></i>
+                </span>
+              </div>
+              <div class="kpi-value kpi-value--green" id="dashScoreValue" data-target="81.5" data-suffix="%">0%</div>
+              <div class="kpi-footer">
+                <span class="kpi-sub kpi-sub--green" id="dashScoreSub">Good Standing</span>
+                <button type="button" class="kpi-details-btn" data-jump="calendar">
+                  <span>Details</span>
+                  <i data-lucide="chevron-down"></i>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Row 2: 3 Horizontal Medium Metric Cards -->
+          <div class="kpi-grid-3">
+            <article class="mini-stat-card glass-card">
+              <div class="mini-stat-icon">
+                <i data-lucide="calendar-days"></i>
+              </div>
+              <div>
+                <span class="mini-stat-label">Next Filing Due</span>
+                <strong class="mini-stat-value" id="dashNextDueValue">6 days</strong>
+              </div>
+            </article>
+
+            <article class="mini-stat-card glass-card">
+              <div class="mini-stat-icon">
+                <i data-lucide="indian-rupee"></i>
+              </div>
+              <div>
+                <span class="mini-stat-label">Eligible GST Credit (ITC)</span>
+                <strong class="mini-stat-value" id="dashItcValue">₹0</strong>
+              </div>
+            </article>
+
+            <article class="mini-stat-card glass-card">
+              <div class="mini-stat-icon">
+                <i data-lucide="check-circle-2"></i>
+              </div>
+              <div>
+                <span class="mini-stat-label">Completed Tasks</span>
+                <strong class="mini-stat-value" id="dashCompletedValue">0</strong>
+              </div>
+            </article>
+          </div>
+
+          <!-- Row 3: Quick Statistics (Capsule Chart) + Deadline Watchlist -->
+          <div class="dash-split-grid">
+            <!-- Quick Statistics Capsule Card -->
+            <article class="glass-card dash-panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Quick Statistics</h2>
+                  <p class="panel-sub">Overview of key GST &amp; TDS indicators</p>
+                </div>
+              </div>
+
+              <div class="quick-stats-body">
+                <!-- Capsule Chart (3 vertical rounded pill tracks matching screenshot) -->
+                <div class="capsule-chart" aria-label="Compliance breakdown chart">
+                  <div class="capsule-col">
+                    <div class="capsule-track">
+                      <div class="capsule-fill capsule-fill--1" id="capBar1" style="height: 70%;"></div>
+                    </div>
+                    <span class="capsule-caption">Bills</span>
+                  </div>
+                  <div class="capsule-col">
+                    <div class="capsule-track">
+                      <div class="capsule-fill capsule-fill--2" id="capBar2" style="height: 50%;"></div>
+                    </div>
+                    <span class="capsule-caption">Done</span>
+                  </div>
+                  <div class="capsule-col">
+                    <div class="capsule-track">
+                      <div class="capsule-fill capsule-fill--3" id="capBar3" style="height: 36%;"></div>
+                    </div>
+                    <span class="capsule-caption">Alerts</span>
+                  </div>
+                </div>
+
+                <!-- 3 Breakdown Rows -->
+                <div class="stats-rows">
+                  <div class="stats-row" data-jump="missing" role="button" tabindex="0">
+                    <div class="stats-row-left">
+                      <span class="stats-dot-icon stats-dot-icon--blue">
+                        <i data-lucide="file-warning"></i>
+                      </span>
+                      <span>Missing Documents</span>
+                    </div>
+                    <div class="stats-row-right">
+                      <span class="trend-pill" id="statMissingTag">Action</span>
+                      <strong id="statMissingCount">0</strong>
+                    </div>
+                  </div>
+
+                  <div class="stats-row" data-jump="unusual" role="button" tabindex="0">
+                    <div class="stats-row-left">
+                      <span class="stats-dot-icon stats-dot-icon--amber">
+                        <i data-lucide="alert-triangle"></i>
+                      </span>
+                      <span>Unusual Amounts</span>
+                    </div>
+                    <div class="stats-row-right">
+                      <span class="trend-pill trend-pill--amber" id="statUnusualTag">Review</span>
+                      <strong id="statUnusualCount">0</strong>
+                    </div>
+                  </div>
+
+                  <div class="stats-row" data-jump="tasks" role="button" tabindex="0">
+                    <div class="stats-row-left">
+                      <span class="stats-dot-icon stats-dot-icon--green">
+                        <i data-lucide="badge-check"></i>
+                      </span>
+                      <span>Verified Filings</span>
+                    </div>
+                    <div class="stats-row-right">
+                      <span class="trend-pill trend-pill--green" id="statVerifiedTag">On time</span>
+                      <strong id="statVerifiedCount">0</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Deadline Watchlist & Upcoming Reminders -->
+            <article class="glass-card dash-panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Deadline Watchlist</h2>
+                  <p class="panel-sub">GST &amp; TDS upcoming reminders</p>
+                </div>
+                <span class="badge-pill-blue" id="dashReminderTotal">0 active</span>
+              </div>
+
+              <div id="dashWatchlist" class="watchlist-list"></div>
+            </article>
+          </div>
+
+          <!-- Row 4: Regulatory Compliance Metrics + Recent Activity -->
+          <div class="dash-bottom-section">
+            <div class="section-row-head">
+              <div>
+                <h2 class="panel-title">Regulatory Compliance Metrics</h2>
+                <p class="panel-sub">Live summary from your bills, tasks, and alerts</p>
+              </div>
+              <button type="button" class="kpi-details-btn" data-jump="scanner">
+                <span>Expand Details</span>
+                <i data-lucide="chevron-down"></i>
+              </button>
+            </div>
+
+            <div class="kpi-grid-3">
+              <article class="glass-card metric-foot-card">
+                <span class="metric-foot-label">Total Tax Tracked</span>
+                <strong class="metric-foot-value" id="dashTotalTaxValue">₹0</strong>
+                <span class="metric-foot-sub">GST + TDS across scanned bills</span>
+              </article>
+
+              <article class="glass-card metric-foot-card">
+                <span class="metric-foot-label">Active Reminders</span>
+                <strong class="metric-foot-value" id="dashActiveRemValue">0</strong>
+                <span class="metric-foot-sub">3-day &amp; 1-day alerts turned on</span>
+              </article>
+
+              <article class="glass-card metric-foot-card">
+                <span class="metric-foot-label">Completion Rate</span>
+                <strong class="metric-foot-value" id="dashCompletionRate">0%</strong>
+                <span class="metric-foot-sub">Tasks finished vs pending</span>
+              </article>
+            </div>
+
+            <!-- Recent Activity Feed -->
+            <article class="glass-card dash-activity-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Recent Activity</h2>
+                  <p class="panel-sub">Your latest scans, reminders, and completed items</p>
+                </div>
+                <button type="button" class="text-link-btn" data-jump="chatbot">
+                  Ask AI about activity
+                </button>
+              </div>
+              <ul id="recentActivityList" class="activity-list"></ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 2: BILL SCANNER (#page-scanner)
+             =============================================================== -->
+        <section id="page-scanner" class="page">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Bill Scanner</h1>
+              <p class="page-subtitle">
+                Upload a photo or PDF of an invoice, bill, or challan for an easy-to-read explanation.
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- Upload Dropzone -->
+            <article class="glass-card panel-pad">
+              <h2 class="panel-title">Upload Business Document</h2>
+              <p class="panel-sub">Supports JPG, PNG, WEBP, or PDF files (max 5 MB)</p>
+
+              <label for="billFileInput" id="dropZone" class="drop-zone">
+                <input
+                  type="file"
+                  id="billFileInput"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/pdf"
+                  class="sr-only"
+                />
+                <span class="drop-zone-icon"><i data-lucide="upload-cloud"></i></span>
+                <strong>Click to choose a file or drag &amp; drop here</strong>
+                <span class="drop-zone-hint">Example: Supplier GST invoice, electricity bill, or TDS receipt</span>
+              </label>
+
+              <div class="scanner-sample-bar">
+                <span>Want to try quickly?</span>
+                <button type="button" id="demoScanBtn" class="btn btn-secondary">
+                  <i data-lucide="sparkles"></i>
+                  <span>Run Sample GST Invoice Scan</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Simple-Language Result Card -->
+            <article class="glass-card panel-pad">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Plain-Language Summary</h2>
+                  <p class="panel-sub" id="scanResultFileName">Upload a document to see its breakdown</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="badge-pill-blue hidden" id="scanSaveStatus">Saved</span>
+                  <span class="badge-pill-amber hidden" id="scanModeBadge">Sample data</span>
+                </div>
+              </div>
+
+              <div id="scanErrorAlert" class="form-alert form-alert--error hidden" role="alert"></div>
+              <button type="button" id="scanRetryBtn" class="btn btn-secondary btn-sm hidden" style="margin-bottom: 14px;">
+                <i data-lucide="rotate-cw"></i>
+                <span>Retry Scan</span>
+              </button>
+
+              <div id="scanLoadingState" class="empty-state hidden" role="status" aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <p>Reading your document with ComplyBase AI...</p>
+              </div>
+
+              <div id="scanResultEmpty" class="empty-state">
+                <i data-lucide="file-search"></i>
+                <p>No document scanned yet. Upload a bill on the left or try the sample invoice.</p>
+              </div>
+
+              <div id="scanResultCard" class="scan-summary hidden">
+                <div class="scan-summary-grid">
+                  <div class="summary-kv">
+                    <span>Document Type</span>
+                    <strong id="scanDocType">-</strong>
+                  </div>
+                  <div class="summary-kv">
+                    <span>Vendor / Party</span>
+                    <strong id="scanVendor">-</strong>
+                  </div>
+                  <div class="summary-kv">
+                    <span>Total Amount</span>
+                    <strong id="scanTotalAmount">-</strong>
+                  </div>
+                  <div class="summary-kv">
+                    <span>GST / TDS Breakdown</span>
+                    <strong id="scanTaxAmount">-</strong>
+                  </div>
+                  <div class="summary-kv">
+                    <span>GSTIN</span>
+                    <strong id="scanGstin">-</strong>
+                  </div>
+                  <div class="summary-kv">
+                    <span>Invoice Date &amp; Due Date</span>
+                    <strong id="scanDates">-</strong>
+                  </div>
+                </div>
+
+                <div id="scanPlainSummaryBox" class="summary-kv hidden" style="margin-top: 12px;">
+                  <span>In Simple Words</span>
+                  <p id="scanPlainSummaryText" style="margin: 4px 0 0;"></p>
+                </div>
+
+                <div class="action-callout">
+                  <i data-lucide="lightbulb"></i>
+                  <div>
+                    <strong>What You Should Do Next</strong>
+                    <p id="scanActionText">-</p>
+                  </div>
+                </div>
+
+                <button type="button" id="saveSampleBtn" class="btn btn-secondary btn-full hidden" style="margin-top: 14px;">
+                  <i data-lucide="bookmark-plus"></i>
+                  <span>Save Sample to History</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Saved Scanned Bills History -->
+          <article class="glass-card panel-pad mt-24">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Scanned Bill History</h2>
+                <p class="panel-sub">Saved securely to your Firestore account</p>
+              </div>
+              <span class="badge-pill-blue" id="billsHistoryCount">0 bills</span>
+            </div>
+            <div id="scannedBillsList" class="records-list"></div>
+          </article>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 3: MISSING DOCUMENTS (#page-missing)
+             =============================================================== -->
+        <section id="page-missing" class="page">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Missing Documents</h1>
+              <p class="page-subtitle">
+                Documents needed for smooth monthly GST &amp; TDS filing.
+              </p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-primary" data-jump="scanner">
+                <i data-lucide="upload"></i>
+                <span>Upload a Document</span>
+              </button>
+            </div>
+          </div>
+
+          <form id="addMissingDocForm" class="glass-card add-task-bar" style="margin-bottom: 18px;">
+            <input
+              type="text"
+              id="newDocNameInput"
+              placeholder="Add needed bill or document (e.g., March Shop Rent Receipt)..."
+              required
+            />
+            <input
+              type="text"
+              id="newDocVendorInput"
+              placeholder="Vendor / Party (optional)"
+              style="max-width: 210px;"
+            />
+            <select id="newDocStatusSelect" class="pill-select" aria-label="Document status">
+              <option value="missing">Missing</option>
+              <option value="incomplete">Incomplete</option>
+            </select>
+            <button type="submit" class="btn btn-primary">
+              <i data-lucide="plus"></i>
+              <span>Add Document</span>
+            </button>
+          </form>
+
+          <div id="missingDocsList" class="cards-stack"></div>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 4: DEADLINE CALENDAR (#page-calendar)
+             =============================================================== -->
+        <section id="page-calendar" class="page">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Deadline Calendar</h1>
+              <p class="page-subtitle">
+                Turn on reminders for GST &amp; TDS dates. We alert you <strong>3 days before</strong> and <strong>1 day before</strong>.
+              </p>
+            </div>
+            <div class="page-actions">
+              <div class="filter-pills" id="calendarFilterGroup">
+                <button type="button" class="filter-pill is-active" data-cal-filter="all">All</button>
+                <button type="button" class="filter-pill" data-cal-filter="GST">GST</button>
+                <button type="button" class="filter-pill" data-cal-filter="TDS">TDS</button>
+                <button type="button" class="filter-pill" data-cal-filter="other">Other</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="addDeadlineForm" class="glass-card add-task-bar" style="margin-bottom: 18px;">
+            <input
+              type="text"
+              id="newDeadlineTitle"
+              placeholder="Add custom deadline (e.g., Shop License Renewal)..."
+              required
+            />
+            <select id="newDeadlineType" class="pill-select" aria-label="Deadline type">
+              <option value="GST">GST</option>
+              <option value="TDS">TDS</option>
+              <option value="other">Other</option>
+            </select>
+            <input type="date" id="newDeadlineDate" aria-label="Deadline date" required />
+            <button type="submit" class="btn btn-primary">
+              <i data-lucide="plus"></i>
+              <span>Add Deadline</span>
+            </button>
+          </form>
+
+          <div id="deadlineList" class="cards-stack"></div>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 5: AI CHATBOT (#page-chatbot)
+             =============================================================== -->
+        <section id="page-chatbot" class="page page-chatbot">
+          <!-- Hero Screen (Shown before first message or alongside top area; switches cleanly when chatting) -->
+          <div id="chatHero" class="chat-hero glass-card">
+            <div class="chat-hero-left">
+              <span class="hero-kicker">
+                <i data-lucide="sparkles"></i>
+                <span>ComplyBase AI Assistant</span>
+              </span>
+              <h1 id="helloName" class="chat-hero-title">Hello!</h1>
+              <p class="chat-hero-sub">
+                Ask me anything about GST invoices, TDS deductions, filing dates, or penalties in simple words.
+              </p>
+
+              <div class="quick-chips" id="quickChips">
+                <button type="button" class="chip-btn" data-prompt="Explain GST in simple words for my small business.">
+                  <i data-lucide="receipt"></i>
+                  <span>GST</span>
+                </button>
+                <button type="button" class="chip-btn" data-prompt="When do I need to deduct TDS and pay Challan 281?">
+                  <i data-lucide="percent"></i>
+                  <span>TDS</span>
+                </button>
+                <button type="button" class="chip-btn" data-prompt="What are my upcoming GST filing deadlines this month?">
+                  <i data-lucide="calendar-clock"></i>
+                  <span>GST Deadlines</span>
+                </button>
+                <button type="button" class="chip-btn" data-prompt="What compliance rules should every small business in India follow?">
+                  <i data-lucide="book-open-check"></i>
+                  <span>Compliance Rules</span>
+                </button>
+                <button type="button" class="chip-btn" data-prompt="How can I claim full Input Tax Credit (ITC) without mistakes?">
+                  <i data-lucide="help-circle"></i>
+                  <span>Ask Anything</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="chat-hero-right">
+              <div class="bot-glow-frame">
+                <img
+                  id="botImg"
+                  src="images/bot.jpeg"
+                  alt="ComplyBase friendly AI compliance robot"
+                  class="bot-img"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Header Actions (Clear / Status when chat started) -->
+          <div id="chatToolbar" class="chat-toolbar hidden">
+            <div class="chat-toolbar-left">
+              <img src="images/bot.jpeg" alt="" class="bot-mini-avatar" />
+              <div>
+                <strong>ComplyBase AI</strong>
+                <span class="chat-lang-tag" id="chatLangTag">Replying in English</span>
+              </div>
+            </div>
+            <button type="button" id="clearChatBtn" class="btn btn-ghost">
+              <i data-lucide="trash-2"></i>
+              <span>New Chat</span>
+            </button>
+          </div>
+
+          <!-- Chat Bubbles Box -->
+          <div id="chatBox" class="chat-box hidden" aria-live="polite"></div>
+
+          <!-- Floating Rounded Input Bar -->
+          <form id="chatForm" class="chat-input-bar">
+            <input
+              type="text"
+              id="chatText"
+              placeholder="Ask a GST or TDS question (e.g., What is GSTR-3B?)..."
+              autocomplete="off"
+              aria-label="Type your compliance question"
+            />
+            <button type="submit" id="sendBtn" class="send-btn" aria-label="Send message">
+              <i data-lucide="send"></i>
+            </button>
+          </form>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 6: PENDING & COMPLETED (#page-tasks)
+             =============================================================== -->
+        <section id="page-tasks" class="page">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Pending &amp; Completed</h1>
+              <p class="page-subtitle">
+                Keep track of every compliance step and tick them off when done.
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Add Task Form -->
+          <form id="addTaskForm" class="glass-card add-task-bar">
+            <input
+              type="text"
+              id="newTaskInput"
+              placeholder="Add a compliance task (e.g., Send March purchase bills to CA)..."
+              required
+            />
+            <input type="date" id="newTaskDue" aria-label="Task due date" />
+            <button type="submit" class="btn btn-primary">
+              <i data-lucide="plus"></i>
+              <span>Add Task</span>
+            </button>
+          </form>
+
+          <div class="two-col-grid mt-24">
+            <article class="glass-card panel-pad">
+              <div class="panel-head">
+                <h2 class="panel-title">Pending Tasks</h2>
+                <span class="badge-pill-amber" id="pendingTasksCount">0</span>
+              </div>
+              <div id="pendingTasksList" class="cards-stack"></div>
+            </article>
+
+            <article class="glass-card panel-pad">
+              <div class="panel-head">
+                <h2 class="panel-title">Completed Tasks</h2>
+                <span class="badge-pill-green" id="completedTasksCount">0</span>
+              </div>
+              <div id="completedTasksList" class="cards-stack"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 7: UNUSUAL AMOUNTS (#page-unusual)
+             =============================================================== -->
+        <section id="page-unusual" class="page">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Unusual Amounts</h1>
+              <p class="page-subtitle">
+                Bills with sudden jumps, duplicate totals, or tax mismatches that deserve a quick check.
+              </p>
+            </div>
+          </div>
+
+          <div id="unusualList" class="cards-stack"></div>
+        </section>
+
+        <!-- ===============================================================
+             PAGE 8: PROFILE (#page-profile)
+             =============================================================== -->
+        <section id="page-profile" class="page">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Business Profile</h1>
+              <p class="page-subtitle">
+                Your details help ComplyBase tailor GST &amp; TDS guidance for your business.
+              </p>
+            </div>
+          </div>
+
+          <form id="profileForm" class="glass-card panel-pad profile-form">
+            <div id="profileAlert" class="form-alert hidden" role="status"></div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="profName">Preferred Name</label>
+                <input type="text" id="profName" name="name" placeholder="Your first or preferred name" required />
+              </div>
+
+              <div class="field-group">
+                <label for="profBusiness">Business Name</label>
+                <input type="text" id="profBusiness" name="businessName" placeholder="e.g. Sri Lakshmi Traders" required />
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="profGstin">GSTIN (15-character GST Number)</label>
+                <input
+                  type="text"
+                  id="profGstin"
+                  name="gstin"
+                  placeholder="e.g. 29ABCDE1234F1Z5"
+                  maxlength="15"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="profBusinessType">Business Type</label>
+                <select id="profBusinessType" name="businessType">
+                  <option value="Retail / Kirana Shop">Retail / Kirana Shop</option>
+                  <option value="Wholesale &amp; Trading">Wholesale &amp; Trading</option>
+                  <option value="Services / Freelancer">Services / Freelancer</option>
+                  <option value="Manufacturing / MSME">Manufacturing / MSME</option>
+                  <option value="Restaurant / Food">Restaurant / Food</option>
+                  <option value="Other Small Business">Other Small Business</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="profEmail">Email Address</label>
+                <input type="email" id="profEmail" name="email" placeholder="you@yourbusiness.in" />
+              </div>
+
+              <div class="field-group">
+                <label for="profPhone">Phone Number</label>
+                <input type="tel" id="profPhone" name="phone" placeholder="+91 98765 43210" />
+              </div>
+            </div>
+
+            <div class="profile-form-actions">
+              <button type="submit" id="saveProfileBtn" class="btn btn-primary">
+                <i data-lucide="save"></i>
+                <span>Save Profile to Cloud</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Upgrade Guest Account Modal (links temporary guest UID via linkWithCredential) -->
+  <div id="upgradeGuestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgradeModalTitle">
+    <div class="modal-card glass-card">
+      <div class="panel-head">
+        <div>
+          <h2 id="upgradeModalTitle" class="panel-title">Save Your Guest Account</h2>
+          <p class="panel-sub">Link an email or Google account so all your bills, tasks, and chats stay safe.</p>
+        </div>
+        <button type="button" id="closeUpgradeModalBtn" class="icon-btn" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div id="upgradeAlert" class="form-alert hidden" role="alert"></div>
+
+      <form id="upgradeGuestForm" class="auth-form" novalidate>
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="upgradeName">Preferred Name</label>
+            <input type="text" id="upgradeName" placeholder="e.g. Ramesh" required />
+          </div>
+          <div class="field-group">
+            <label for="upgradeBusiness">Business Name</label>
+            <input type="text" id="upgradeBusiness" placeholder="e.g. Sri Lakshmi Traders" required />
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="upgradeEmail">Email Address</label>
+          <input type="email" id="upgradeEmail" placeholder="you@yourbusiness.in" required />
+        </div>
+        <div class="field-group">
+          <label for="upgradePassword">Password (min 6 characters)</label>
+          <input type="password" id="upgradePassword" placeholder="Create password" minlength="6" required />
+        </div>
+        <button type="submit" id="upgradeSubmitBtn" class="btn btn-primary btn-full">
+          Link Email &amp; Keep Data
+        </button>
+      </form>
+
+      <div class="auth-divider"><span>or</span></div>
+      <button type="button" id="upgradeGoogleBtn" class="btn btn-google btn-full">
+        <span>Link Google Account</span>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="js/script.js"></script>
+</body>
+</html>
