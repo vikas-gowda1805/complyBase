@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+backend/.env
+backend/__pycache__/
+backend/*.pyc
+backend/venv/
+backend/.venv/
+venv/
+.venv/
+backend/firebase-service-account.json
+*.log
